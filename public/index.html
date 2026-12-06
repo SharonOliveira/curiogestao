@@ -1,0 +1,394 @@
+<!-- Interface principal do CurióGestão. Camada: apresentação (HTML servido pelo Express). -->
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Sistema de gestão de criatório de curiós"><title>CurióGestão</title>
+  <link rel="stylesheet" href="/css/styles.css"><script src="/js/app.js" defer></script>
+</head>
+<body>
+  <main id="login-view" class="login-wrap">
+    <section class="login-card"><div class="brand-mark">CG</div><p class="eyebrow">GESTÃO DE CRIATÓRIO</p><h1>CurióGestão</h1><p class="muted">Entre para administrar seu plantel.</p>
+
+<form id="login-form">
+  <label>E-mail
+    <input name="email" type="email" required autocomplete="username">
+  </label>
+  <label>Senha
+    <input name="senha" type="password" required autocomplete="current-password">
+  </label>
+  <button class="btn primary" type="submit">Entrar</button>
+  <p id="login-message" class="message" aria-live="polite"></p>
+</form>
+    </section>
+  </main>
+  <div id="app-view" class="app-shell hidden">
+    <aside class="sidebar"><div class="brand"><div class="brand-mark">CG</div><div><strong>CurióGestão</strong><small>Controle do criatório</small></div></div>
+
+<nav aria-label="Navegação principal">
+  <button class="nav-link active" data-page="dashboard">
+    <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="3" y="3" width="8" height="8" rx="1.5"/>
+      <rect x="13" y="3" width="8" height="5" rx="1.5"/>
+      <rect x="13" y="10" width="8" height="11" rx="1.5"/>
+      <rect x="3" y="13" width="8" height="8" rx="1.5"/>
+    </svg>
+    <span>Visão geral</span>
+  </button>
+
+  <button class="nav-link" data-page="aves">
+    <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M3 13c3-1 4-5 8-5 3 0 5 2 6 4l4 1-4 2c-1 3-4 5-7 5-4 0-6-3-7-7Z"/>
+      <path d="M11 8 9 4l5 3"/>
+      <circle cx="15" cy="11" r=".8" fill="currentColor" stroke="none"/>
+      <path d="m7 18-2 3m6-1v2"/>
+    </svg>
+    <span>Aves</span>
+  </button>
+
+  <button class="nav-link" data-page="reproducoes">
+    <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M3 17c2-5 6-7 9-7s7 2 9 7"/>
+      <path d="M5 17h14"/>
+      <path d="M8 14c-1-2-1-5 1-7 2 2 2 5 1 7"/>
+      <path d="M13 14c-1-2-1-5 1-7 2 2 2 5 1 7"/>
+    </svg>
+    <span>Reprodução</span>
+  </button>
+
+  <button class="nav-link" data-page="movimentacoes">
+    <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M7 7h13l-3-3"/>
+      <path d="m20 7-3 3"/>
+      <path d="M17 17H4l3 3"/>
+      <path d="m4 17 3-3"/>
+    </svg>
+    <span>Movimentações</span>
+  </button>
+</nav>
+      <div class="sidebar-bottom"><span id="user-label"></span><button id="logout-button" class="btn ghost">Sair</button></div>
+    </aside>
+    <main class="content"><header class="topbar"><div><p class="eyebrow">CRIATÓRIO</p><h1 id="page-title">Visão geral</h1></div><span class="user-chip">Painel de controle</span></header>
+      <div id="global-message" class="message" role="status" aria-live="polite"></div>
+      <section id="page-dashboard" class="page"><div class="stats-grid"><article class="stat-card"><span>Aves no plantel</span><strong id="stat-total">—</strong><small>Limite configurado: 100</small></article><article class="stat-card"><span>Machos</span><strong id="stat-males">—</strong><small>Ativos no plantel</small></article><article class="stat-card"><span>Fêmeas</span><strong id="stat-females">—</strong><small>Ativas no plantel</small></article><article class="stat-card"><span>Nascidas no criatório</span><strong id="stat-born">—</strong><small>Registros de origem</small></article></div>
+        <div class="panel"><div class="panel-heading"><div><p class="eyebrow">ACOMPANHAMENTO</p><h2>Últimas aves cadastradas</h2></div><button class="btn primary" data-go="aves">Cadastrar ave</button></div><div id="dashboard-list" class="table-wrap"></div></div>
+      </section>
+      
+<section id="page-aves" class="page hidden">
+  <div class="panel">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">PLANTEL</p>
+        <h2>Cadastro de aves</h2>
+      </div>
+      <button id="new-bird-button" class="btn primary">+ Nova ave</button>
+    </div>
+
+    <div id="bird-form-wrap" class="form-wrap hidden">
+      <form id="bird-form" class="form-grid">
+
+        <input type="hidden" name="id">
+
+        <div class="form-section full">
+          <div class="form-section-heading">
+            <h3>1. Identificação da ave</h3>
+            <p>Informe os dados que identificam esta ave.</p>
+          </div>
+
+          <div class="form-section-grid">
+            <label>Nome *
+              <input name="nome" required maxlength="100" placeholder="Ex.: Diamante">
+            </label>
+
+            <label>Número da anilha *
+              <input name="anilha" required maxlength="60" placeholder="Digite o número da anilha">
+            </label>
+
+            <label>Tipo de anilha
+              <select name="tipo_anilha">
+                <option value="IBAMA">IBAMA</option>
+                <option value="PERSONALIZADA">Personalizada</option>
+              </select>
+            </label>
+
+            <label>Apelido
+              <input name="apelido" maxlength="100" placeholder="Nome pelo qual é conhecido">
+            </label>
+          </div>
+        </div>
+
+        <div class="form-section full">
+          <div class="form-section-heading">
+            <h3>2. Características da ave</h3>
+            <p>Registre as características e a data de nascimento.</p>
+          </div>
+
+          <div class="form-section-grid">
+            <label>Nome científico
+              <input name="nome_cientifico" value="Sporophila angolensis">
+            </label>
+
+            <label>Sexo *
+              <select name="sexo" required>
+                <option value="">Selecione</option>
+                <option value="MACHO">Macho</option>
+                <option value="FEMEA">Fêmea</option>
+                <option value="NAO_INFORMADO">Não informado</option>
+              </select>
+            </label>
+
+            <label>Data de nascimento
+              <input name="data_nascimento" type="date">
+              <small class="field-help">Obrigatória para aves nascidas no criatório.</small>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-section full">
+          <div class="form-section-heading">
+            <h3>3. Origem e registro</h3>
+            <p>Informe de onde veio a ave e sua situação no criatório.</p>
+          </div>
+
+          <div class="form-section-grid">
+            <label>Origem
+              <select name="origem">
+                <option value="CRIATORIO">Nascido no criatório</option>
+                <option value="TERCEIROS">Adquirido de terceiros</option>
+                <option value="DESCONHECIDA">Desconhecida</option>
+              </select>
+            </label>
+
+            <label>CTF
+              <input name="ctf" maxlength="80" placeholder="Número do registro, se houver">
+            </label>
+
+            <div class="full">
+              <label class="check-label">
+                <input name="pertence_plantel" type="checkbox" checked>
+                Integra o plantel atual
+              </label>
+              <small class="field-help">
+                Desmarque esta opção para cadastrar um ancestral que não pertence ao criatório.
+              </small>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section full">
+          <div class="form-section-heading">
+            <h3>4. Filiação e genealogia</h3>
+            <p>Selecione os pais da ave, caso sejam conhecidos e estejam cadastrados.</p>
+          </div>
+
+          <div class="form-section-grid">
+            <label>Pai
+              <select name="pai_id">
+                <option value="">Não informado</option>
+              </select>
+            </label>
+
+            <label>Mãe
+              <select name="mae_id">
+                <option value="">Não informado</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-section full">
+          <div class="form-section-heading">
+            <h3>5. Informações adicionais</h3>
+            <p>Acrescente informações importantes sobre esta ave.</p>
+          </div>
+
+          <label>Observações
+            <textarea name="observacoes" rows="3" placeholder="Digite alguma informação adicional, se necessário."></textarea>
+          </label>
+        </div>
+
+        <div class="form-actions full">
+          <button type="button" id="cancel-bird" class="btn ghost">Cancelar</button>
+          <button class="btn primary" type="submit">Salvar ave</button>
+        </div>
+
+      </form>
+    </div>
+
+    <div id="birds-state" class="state">Carregando aves...</div>
+    <div id="birds-table" class="table-wrap"></div>
+  </div>
+</section>
+
+<section id="page-reproducoes" class="page hidden">
+  <div class="panel">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">REPRODUÇÃO</p>
+        <h2>Registrar cruzamento</h2>
+      </div>
+    </div>
+
+    <form id="reproduction-form" class="form-grid compact">
+      <div class="form-section full">
+        <div class="form-section-heading">
+          <span class="section-number">01</span>
+          <div>
+            <h3>Dados do cruzamento</h3>
+            <p>Informe o casal e a data em que o cruzamento aconteceu.</p>
+          </div>
+        </div>
+
+        <div class="form-section-grid">
+          <label>
+            Macho *
+            <select name="macho_id" required></select>
+            <small class="field-help">Selecione o curió macho.</small>
+          </label>
+
+          <label>
+            Fêmea *
+            <select name="femea_id" required></select>
+            <small class="field-help">Selecione a curió fêmea.</small>
+          </label>
+
+          <label>
+            Data do cruzamento *
+            <input name="data_cruzamento" type="date" required>
+          </label>
+
+          <label>
+            Data do nascimento
+            <input name="data_nascimento" type="date">
+            <small class="field-help">Preencha quando os filhotes nascerem.</small>
+          </label>
+
+          <label class="full">
+            Observações
+            <textarea name="observacoes" rows="3" placeholder="Registre informações importantes sobre o cruzamento..."></textarea>
+          </label>
+        </div>
+      </div>
+
+      <div class="form-actions full">
+        <button class="btn primary" type="submit">Registrar cruzamento</button>
+      </div>
+    </form>
+
+    <div class="form-divider"></div>
+
+    <form id="offspring-form" class="form-grid compact offspring-form">
+      <div class="form-section full">
+        <div class="form-section-heading">
+          <span class="section-number">02</span>
+          <div>
+            <h3>Vincular filhote</h3>
+            <p>Associe um filhote já cadastrado ao cruzamento correspondente.</p>
+          </div>
+        </div>
+
+        <div class="form-section-grid">
+          <label>
+            Reprodução *
+            <select name="reproducao_id" required></select>
+            <small class="field-help">Escolha o cruzamento dos pais.</small>
+          </label>
+
+          <label>
+            Filhote cadastrado *
+            <select name="ave_id" required></select>
+            <small class="field-help">Selecione uma ave cadastrada no criatório.</small>
+          </label>
+        </div>
+      </div>
+
+      <div class="form-actions full">
+        <button class="btn primary" type="submit">Vincular filhote</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="panel">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">HISTÓRICO</p>
+        <h2>Cruzamentos registrados</h2>
+      </div>
+    </div>
+
+    <div id="reproductions-state" class="state">Carregando...</div>
+    <div id="reproductions-table" class="table-wrap"></div>
+  </div>
+</section>
+
+<section id="page-movimentacoes" class="page hidden">
+  <div class="panel">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">GESTÃO DO CRIATÓRIO</p>
+        <h2>Registrar movimentação</h2>
+      </div>
+    </div>
+
+    <form id="movement-form" class="form-grid compact">
+      <div class="form-section full">
+        <div class="form-section-heading">
+          <span class="section-number">01</span>
+          <div>
+            <h3>Dados da movimentação</h3>
+            <p>Registre quando uma ave sair do plantel ou deixar de fazer parte dele.</p>
+          </div>
+        </div>
+
+        <div class="form-section-grid">
+          <label>
+            Ave *
+            <select name="ave_id" required></select>
+            <small class="field-help">Selecione a ave relacionada à movimentação.</small>
+          </label>
+
+          <label>
+            Tipo de movimentação *
+            <select name="tipo" required>
+              <option value="TRANSFERENCIA">Transferência</option>
+              <option value="FALECIMENTO">Falecimento</option>
+              <option value="FUGA">Fuga</option>
+            </select>
+            <small class="field-help">Escolha o motivo da saída do plantel.</small>
+          </label>
+
+          <label>
+            Data *
+            <input name="data_evento" type="date" required>
+          </label>
+
+          <label>
+            Observações
+            <textarea name="observacoes" rows="3" placeholder="Descreva detalhes importantes, se necessário..."></textarea>
+          </label>
+        </div>
+      </div>
+
+      <div class="form-actions full">
+        <button class="btn primary" type="submit">Registrar movimentação</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="panel">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">CONSULTA</p>
+        <h2>Movimentações realizadas</h2>
+        <p class="field-help">Consulte o histórico de transferências, falecimentos e fugas.</p>
+      </div>
+    </div>
+
+    <div id="movements-state" class="state">Carregando...</div>
+    <div id="movements-table" class="table-wrap"></div>
+  </div>
+</section>
+    </main>
+  </div>
+  <dialog id="genealogy-dialog" class="dialog"><div class="dialog-head"><h2>Árvore genealógica</h2><button id="close-genealogy" class="btn ghost" aria-label="Fechar">✕</button></div><div id="genealogy-content"></div></dialog>
+</body></html>
