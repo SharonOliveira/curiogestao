@@ -25,7 +25,7 @@ Sistema web para gerenciamento de um criatório de curiós. Permite cadastrar av
 1. Clone o repositório e entre na pasta:
 
    ```bash
-   git clone URL_DO_REPOSITORIO
+   git clone https://github.com/SharonOliveira/curiogestao.git
    cd curiogestao
    ```
 
@@ -162,8 +162,8 @@ Se a data de nascimento ainda não for conhecida no dia do cruzamento, registre-
 
 ## Segurança
 
-- Senhas armazenadas com hash bcrypt: `src/routes/authRoutes.js` e `src/database/seed.js`.
-- JWT com expiração e papel: `src/routes/authRoutes.js` e `src/middlewares/auth.js`.
+- Senhas armazenadas com hash bcrypt: `src/services/authService.js` e `src/database/seed.js`.
+- JWT com expiração e papel: `src/services/authService.js` e `src/middlewares/auth.js`.
 - Rotas protegidas por autenticação e autorização por papel: `src/middlewares/auth.js` e arquivos em `src/routes/`.
 - Verificação de propriedade dos cadastros por `criado_por` para evitar IDOR em leitura/edição de aves e reprodução: `src/routes/avesRoutes.js` e `src/repositories/avesRepository.js`.
 - Helmet para cabeçalhos de segurança: `src/app.js`.

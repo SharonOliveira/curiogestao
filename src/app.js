@@ -1,14 +1,25 @@
-/**
- * Configura a aplicação Express, middlewares de segurança e rotas REST.
- * Camada: aplicação HTTP. O frontend estático é servido pelo próprio Express conforme o enunciado.
+﻿/**
+ * Configura a aplicaÃ§Ã£o Express, middlewares de seguranÃ§a e rotas REST.
+ * Camada: aplicaÃ§Ã£o HTTP. O frontend estÃ¡tico Ã© servido pelo prÃ³prio Express conforme o enunciado.
  */
 const express=require('express');const helmet=require('helmet');const cors=require('cors');const path=require('node:path');const config=require('./config/env');const {tratarErros}=require('./middlewares/erros');
 const app=express();
-// Helmet reduz a superfície de ataque com cabeçalhos HTTP e política de conteúdo.
-app.use(helmet({contentSecurityPolicy:{directives:{defaultSrc:["'self'"],scriptSrc:["'self'"],styleSrc:["'self'","'unsafe-inline'"],imgSrc:["'self'","data:"]}}}));
-// CORS permite somente a origem configurada; a aplicação é servida pelo próprio Express.
+// Helmet reduz a superfÃ­cie de ataque com cabeÃ§alhos HTTP e polÃ­tica de conteÃºdo.
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'"],
+      styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+      fontSrc: ["'self'", "https://fonts.gstatic.com"],
+      imgSrc: ["'self'", "data:"]
+    }
+  }
+}));
+// CORS permite somente a origem configurada; a aplicaÃ§Ã£o Ã© servida pelo prÃ³prio Express.
 app.use(cors({origin:config.corsOrigin}));app.use(express.json({limit:'100kb'}));app.use(express.static(path.join(__dirname,'..','public')));
-app.get('/api/health',(req,res)=>res.json({status:'ok',sistema:'CurióGestão'}));
+app.get('/api/health',(req,res)=>res.json({status:'ok',sistema:'CuriÃ³GestÃ£o'}));
 app.use('/api/auth',require('./routes/authRoutes'));app.use('/api/aves',require('./routes/avesRoutes'));app.use('/api/reproducoes',require('./routes/reproducoesRoutes'));app.use('/api/movimentacoes',require('./routes/movimentacoesRoutes'));
-app.use((req,res)=>res.status(404).json({erro:'Rota não encontrada.'}));app.use(tratarErros);
+app.use((req,res)=>res.status(404).json({erro:'Rota nÃ£o encontrada.'}));app.use(tratarErros);
 module.exports=app;
+
