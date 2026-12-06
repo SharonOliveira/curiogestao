@@ -25,7 +25,24 @@ function makeTable(headers, rows) {
   headers.forEach(h=>{const th=document.createElement('th');th.textContent=h;trh.append(th);});thead.append(trh);table.append(thead);
   const tbody=document.createElement('tbody'); rows.forEach(row=>tbody.append(row));table.append(tbody);return table;
 }
-function emptyState(container, message) { const p=document.createElement('p');p.className='empty';p.textContent=message;container.replaceChildren(p); }
+
+function emptyState(container, message) {
+  const p = document.createElement('p');
+  p.className = 'empty';
+  p.textContent = message;
+  container.replaceChildren(p);
+}
+
+/**
+ * Exibe um estado de erro quando não é possível carregar os dados.
+ * Diferencia falhas da API de uma consulta sem registros.
+ */
+function errorState(container, message) {
+  const p = document.createElement('p');
+  p.className = 'empty error-state';
+  p.textContent = message;
+  container.replaceChildren(p);
+}
 function showApp(user) { state.user=user; $('#login-view').classList.add('hidden');$('#app-view').classList.remove('hidden');$('#user-label').textContent=`${user.nome} · ${user.papel}`;$('#movement-form').classList.toggle('hidden',user.papel!=='ADMIN'); }
 function logout() { localStorage.removeItem('curiogestao_token');state.token=null;state.user=null;$('#app-view').classList.add('hidden');$('#login-view').classList.remove('hidden'); }
 
@@ -34,9 +51,6 @@ $('#login-form').addEventListener('submit', async event=>{
   try{const result=await api('/api/auth/login',{method:'POST',body:JSON.stringify({email:form.email.value,senha:form.senha.value})});state.token=result.token;localStorage.setItem('curiogestao_token',result.token);showApp(result.usuario);await loadDashboard();}
   catch(error){setMessage($('#login-message'),error.message,true);}finally{button.disabled=false;button.textContent='Entrar';}
 });
-$('#show-register').addEventListener('click',()=>{$('#register-form').classList.remove('hidden');$('#login-form').classList.add('hidden');$('#show-register').classList.add('hidden');});
-$('#cancel-register').addEventListener('click',()=>{$('#register-form').classList.add('hidden');$('#login-form').classList.remove('hidden');$('#show-register').classList.remove('hidden');});
-$('#register-form').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget,button=form.querySelector('button[type="submit"]');if(button.disabled)return;button.disabled=true;button.textContent='Criando acesso...';setMessage($('#register-message'),'');try{const result=await api('/api/auth/register',{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(form).entries()))});state.token=result.token;localStorage.setItem('curiogestao_token',result.token);showApp(result.usuario);await loadDashboard();}catch(error){setMessage($('#register-message'),error.message,true);}finally{button.disabled=false;button.textContent='Criar conta';}});
 $('#logout-button').addEventListener('click',logout);
 
 function navigate(page){document.querySelectorAll('.page').forEach(el=>el.classList.add('hidden'));$(`#page-${page}`).classList.remove('hidden');document.querySelectorAll('.nav-link').forEach(b=>b.classList.toggle('active',b.dataset.page===page));const titles={dashboard:'Visão geral',aves:'Aves',reproducoes:'Reprodução',movimentacoes:'Movimentações'};$('#page-title').textContent=titles[page];if(page==='aves')loadAves();if(page==='reproducoes')loadReproductions();if(page==='movimentacoes')loadMovements();}
@@ -48,7 +62,7 @@ async function loadDashboard(){
   try{const [stats,result]=await Promise.all([api('/api/aves/indicadores'),api('/api/aves')]);$('#stat-total').textContent=stats.total_ativas??0;$('#stat-males').textContent=stats.machos??0;$('#stat-females').textContent=stats.femeas??0;$('#stat-born').textContent=stats.nascidas_no_criatorio??0;state.aves=result.dados;
     const rows=result.dados.slice(0,6).map(a=>{const tr=document.createElement('tr');addCell(tr,a.nome);addCell(tr,a.anilha);addCell(tr,labels[a.sexo]||a.sexo);addCell(tr,labels[a.status]||a.status);return tr;});
     if(!rows.length)emptyState(list,'Nenhuma ave cadastrada ainda.');else list.replaceChildren(makeTable(['Nome','Anilha','Sexo','Situação'],rows));
-  }catch(e){emptyState(list,`Não foi possível carregar os indicadores: ${e.message}`);}
+  }catch(e){errorState(list,`Não foi possível carregar os indicadores: ${e.message}`);}
 }
 
 const birdWrap=$('#bird-form-wrap'),birdForm=$('#bird-form');

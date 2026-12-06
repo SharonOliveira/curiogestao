@@ -3,7 +3,28 @@
  * Camada: serviços. Uma ave encerrada não pode receber uma segunda movimentação de saída.
  */
 const db=require('../database/db');const aves=require('../repositories/avesRepository');const repo=require('../repositories/movimentacoesRepository');const {RegraDeNegocioError}=require('./avesService');
-/** Registra transferência, falecimento ou fuga. @param {object} body Dados do evento. @param {number} usuarioId ID obtido do JWT. @returns {object} Confirmação. @throws {RegraDeNegocioError} Para dados ou situação inválidos. */
+
+/**
+ * Registra uma transferência, falecimento ou fuga de uma ave.
+ *
+ * Regras de negócio:
+ * - A ave precisa estar cadastrada e com situação ATIVO.
+ * - O tipo deve ser TRANSFERENCIA, FALECIMENTO ou FUGA.
+ * - A data do evento deve ser válida.
+ * - Uma ave que já teve uma saída registrada não pode receber outra movimentação.
+ *
+ * A gravação do histórico e a atualização da situação da ave são realizadas
+ * na mesma transação. Assim, evita-se registrar uma movimentação sem atualizar
+ * a ave, ou atualizar a ave sem registrar o histórico correspondente.
+ *
+ * @param {object} body - Identificador da ave, tipo, data e observações do evento.
+ * @param {number} usuarioId - Identificador do usuário obtido do token JWT.
+ * @returns {{mensagem: string, status: string}} Confirmação e nova situação da ave.
+ * @throws {RegraDeNegocioError} Status 400 para identificador, tipo, data ou observações inválidas.
+ * @throws {RegraDeNegocioError} Status 404 quando a ave não é encontrada.
+ * @throws {RegraDeNegocioError} Status 409 quando a ave já possui uma saída registrada.
+ * @throws {Error} Erros inesperados durante a transação no banco de dados.
+ */
 function criar(body,usuarioId){
  const aveId=Number(body.ave_id),ave=Number.isInteger(aveId)&&aveId>0?aves.buscarPorId(aveId):null,tipo=String(body.tipo||''),data=String(body.data_evento||''),observacoes=body.observacoes?String(body.observacoes).trim():null;
  if(!Number.isInteger(aveId)||aveId<=0)throw new RegraDeNegocioError('Identificação da ave inválida.',400);

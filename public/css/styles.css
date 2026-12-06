@@ -506,6 +506,13 @@ textarea::placeholder {
   text-align: center;
 }
 
+.error-state {
+  color: var(--danger);
+  background: #fff7f5;
+  border: 1px solid #f0dfdc;
+  border-radius: 10px;
+}
+
 /* FORMULÁRIOS */
 
 .form-wrap {
