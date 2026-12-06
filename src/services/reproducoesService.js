@@ -5,8 +5,47 @@
 const repo=require('../repositories/reproducoesRepository');const db=require('../database/db');
 const aves=require('../repositories/avesRepository');
 const {RegraDeNegocioError}=require('./avesService');
-const dataOk=v=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(v||''))return false;const d=new Date(`${v}T00:00:00Z`);return !Number.isNaN(d.getTime())&&d.toISOString().slice(0,10)===v;};
-/** Registra cruzamento. @param {object} body Dados do casal e data. @param {object} usuario Usuário autenticado. @returns {object} Cruzamento. @throws {RegraDeNegocioError} Para casal inválido. */
+
+/**
+ * Verifica se uma data está no formato AAAA-MM-DD e representa uma data real.
+ *
+ * A conversão e a comparação impedem a aceitação de datas inexistentes,
+ * como 31 de fevereiro.
+ *
+ * @param {string} v - Data recebida para validação.
+ * @returns {boolean} true quando a data é válida; caso contrário, false.
+ * Não lança erros próprios.
+ */
+const dataOk = v => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v || '')) {
+    return false;
+  }
+
+  const d = new Date(`${v}T00:00:00Z`);
+
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
+};
+
+/**
+ * Registra um cruzamento entre um macho e uma fêmea.
+ *
+ * Regras de negócio:
+ * - O casal deve ser formado por duas aves diferentes.
+ * - O macho deve estar cadastrado como MACHO e a fêmea como FEMEA.
+ * - Ambas devem estar ativas e pertencer ao plantel.
+ * - Usuários não administradores não podem utilizar aves privadas de terceiros.
+ * - A data de nascimento, quando informada, não pode ser anterior ao cruzamento.
+ *
+ * A temporada é definida pelo ano da data do cruzamento.
+ * O limite anual de nascimentos é aplicado no serviço de cadastro de aves.
+ *
+ * @param {object} body - Dados do casal, datas e observações.
+ * @param {object} usuario - Usuário autenticado responsável pelo registro.
+ * @returns {object} Dados do cruzamento criado.
+ * @throws {RegraDeNegocioError} Status 400 para IDs, casal, datas ou observações inválidas.
+ * @throws {RegraDeNegocioError} Status 403 quando o usuário não pode utilizar aves privadas de terceiros.
+ * @throws {Error} Erros inesperados durante a gravação no banco de dados.
+ */
 function criar(body,usuario){
  const macho_id=Number(body.macho_id),femea_id=Number(body.femea_id),data_cruzamento=String(body.data_cruzamento||'');
  if(!Number.isInteger(macho_id)||macho_id<=0||!Number.isInteger(femea_id)||femea_id<=0)throw new RegraDeNegocioError('Informe IDs válidos para o macho e a fêmea.',400);
@@ -22,7 +61,31 @@ function criar(body,usuario){
  const observacoes=body.observacoes?String(body.observacoes).trim():null;if(observacoes&&observacoes.length>1000)throw new RegraDeNegocioError('As observações devem ter no máximo 1000 caracteres.',400);
  return repo.criar({macho_id,femea_id,data_cruzamento,data_nascimento:body.data_nascimento||null,temporada:Number(data_cruzamento.slice(0,4)),observacoes},usuario.id);
 }
-/** Vincula uma ave nascida ao cruzamento depois de validar casal, origem e propriedade. @param {number} id @param {number} aveId @param {object} usuario Usuário autenticado. @returns {object} Confirmação. @throws {RegraDeNegocioError} Se vínculo ou permissão forem inválidos. */
+
+/**
+ * Vincula uma ave nascida no criatório a um registro de reprodução.
+ *
+ * Regras de negócio:
+ * - A reprodução e a ave precisam estar cadastradas.
+ * - O filhote deve ter origem CRIATORIO e estar ativo no plantel.
+ * - O pai e a mãe cadastrados no filhote devem corresponder ao casal.
+ * - Usuários não administradores só podem alterar registros próprios.
+ * - Uma ave não pode ser vinculada a mais de uma reprodução.
+ *
+ * A restrição UNIQUE no banco de dados protege o vínculo contra duplicidade,
+ * inclusive quando duas requisições tentam vinculá-lo simultaneamente.
+ *
+ * @param {number} id - Identificador do registro de reprodução.
+ * @param {number} aveId - Identificador da ave que será vinculada.
+ * @param {object} usuario - Usuário autenticado responsável pela operação.
+ * @returns {{mensagem: string, temporada: number, total_na_temporada: number}}
+ * Confirmação do vínculo e quantidade de filhotes na temporada.
+ * @throws {RegraDeNegocioError} Status 400 para origem, situação ou genealogia inválida.
+ * @throws {RegraDeNegocioError} Status 403 quando o usuário não tem permissão.
+ * @throws {RegraDeNegocioError} Status 404 quando a reprodução ou ave não existe.
+ * @throws {RegraDeNegocioError} Status 409 quando o filhote já está vinculado.
+ * @throws {Error} Erros inesperados durante a operação no banco de dados.
+ */
 function adicionarFilhote(id,aveId,usuario){
  const r=repo.buscar(id),ave=aves.buscarPorId(aveId);
  if(!r)throw new RegraDeNegocioError('Reprodução não encontrada.',404);
@@ -36,7 +99,27 @@ function adicionarFilhote(id,aveId,usuario){
  return {mensagem:'Filhote vinculado à reprodução.',temporada:r.temporada,total_na_temporada:repo.contarFilhotesTemporada(r.temporada)};
 }
 
-/** Atualiza a data de nascimento de um cruzamento. @param {number} id @param {string} data @param {object} usuario Usuário autenticado. @returns {object} Cruzamento atualizado. @throws {RegraDeNegocioError} Se a data ou a permissão forem inválidas. */
+
+/**
+ * Atualiza a data de nascimento registrada em um cruzamento.
+ *
+ * Regras de negócio:
+ * - A reprodução precisa existir.
+ * - Usuários não administradores só podem alterar reproduções próprias.
+ * - A data informada deve ser válida e não pode ser anterior ao cruzamento.
+ *
+ * A validação é realizada no servidor para impedir que datas inválidas
+ * sejam gravadas mesmo quando a requisição não vem da interface.
+ *
+ * @param {number} id - Identificador do registro de reprodução.
+ * @param {string} data - Nova data de nascimento no formato AAAA-MM-DD.
+ * @param {object} usuario - Usuário autenticado responsável pela operação.
+ * @returns {object} Dados do cruzamento atualizado.
+ * @throws {RegraDeNegocioError} Status 404 quando a reprodução não existe.
+ * @throws {RegraDeNegocioError} Status 403 quando o usuário não tem permissão.
+ * @throws {RegraDeNegocioError} Status 400 quando a data é inválida ou anterior ao cruzamento.
+ * @throws {Error} Erros inesperados durante a atualização no banco de dados.
+ */
 function atualizarNascimento(id,data,usuario){
  const r=repo.buscar(id);if(!r)throw new RegraDeNegocioError('Reprodução não encontrada.',404);
  if(usuario.papel!=='ADMIN'&&r.criado_por!==null&&r.criado_por!==usuario.id)throw new RegraDeNegocioError('Você não pode alterar a reprodução de outra pessoa.',403);
